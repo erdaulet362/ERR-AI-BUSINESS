@@ -1,7 +1,7 @@
 name: Business regression checks
 on:
   push:
-    branches: [main, ci-release-checks]
+    branches: [main, ci-release-checks, voice-input-v10]
   pull_request:
     branches: [main]
 permissions:
@@ -21,3 +21,5 @@ jobs:
         run: python -m py_compile server.py meeting.py meeting_schedule.py db_adapter.py
       - name: Unit tests without production secrets
         run: python -m unittest -v test_business_skills test_db_adapter test_meeting_progress test_meeting_retry test_meeting_schedule test_migration
+      - name: Voice UI regression
+        run: node test_voice.js
