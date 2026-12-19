@@ -49,9 +49,12 @@ def metrics(c,u):
     return dict(confirmed=o['n'],total=o['total'],customers=c.execute('SELECT count(*) FROM customers WHERE owner=?',(u,)).fetchone()[0],products=c.execute('SELECT count(*) FROM products WHERE owner=?',(u,)).fetchone()[0],stock=c.execute('SELECT COALESCE(sum(stock),0) FROM products WHERE owner=?',(u,)).fetchone()[0],drafts=c.execute("SELECT count(*) FROM orders WHERE owner=? AND status='draft'",(u,)).fetchone()[0])
 
 from business_skills import operations
+from meeting import PREFIX, meeting, configured as meeting_configured
 KINDS={'catalog','inventory','report','marketing','quality','operations'}
 def run_agent(c,u,kind,q):
-    if kind=='operations': return operations(lambda stage: run_agent(c,u,stage,q))
+    if kind=='operations':
+        if q.startswith(PREFIX): return json.dumps(meeting(q[len(PREFIX):]),ensure_ascii=False)
+        return operations(lambda stage: run_agent(c,u,stage,q))
     if kind=='catalog': return assistant(c,u,q)
     if kind=='report':
         m=metrics(c,u);return f"Дерекқор есебі: клиенттер {m['customers']}; расталған тапсырыстар {m['confirmed']}; жалпы расталған сома {m['total']:,} ₸; ашық жобалар {m['drafts']}. Бұл төлем немесе таза пайда емес."
@@ -164,8 +167,9 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if path=='/webhooks/meta':
                 return self.meta_webhook(method)
-            if method=='GET' and path in ('/','/demo'):
-                return self.send(200,(ROOT/('index.html' if path=='/' else 'demo.html')).read_bytes(),'text/html; charset=utf-8')
+            if method=='GET' and path in ('/','/demo','/meeting'):
+                name={'/':'index.html','/demo':'demo.html','/meeting':'meeting.html'}[path]
+                return self.send(200,(ROOT/name).read_bytes(),'text/html; charset=utf-8')
             if method=='GET' and path=='/health':
                 with db() as c: c.execute('SELECT 1')
                 return self.send(200,{'status':'ok','database':'postgresql' if os.getenv('ERR_DATABASE_URL') else 'sqlite'})
@@ -205,6 +209,9 @@ class Handler(BaseHTTPRequestHandler):
                 u=r['id']
                 if method=='POST' and path=='/api/logout':
                     c.execute('DELETE FROM sessions WHERE token=?',(hashlib.sha256(token.encode()).hexdigest(),)); c.commit(); return self.send(200,{},cookie='err_session=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0'+('; Secure' if SECURE else ''))
+                if method=='GET' and path=='/api/meeting':
+                    rows=[dict(x) for x in c.execute("SELECT id,question,status,result,created FROM tasks WHERE owner=? AND kind='operations' AND substr(question,1,?)=? ORDER BY id DESC LIMIT 20",(u,len(PREFIX),PREFIX))]
+                    return self.send(200,{'company':r['company'],'ai_configured':meeting_configured(),'meetings':rows})
                 if method=='GET' and path=='/api/state':
                     result={'company':r['company'],'metrics':metrics(c,u),'report_schedule':dict(c.execute('SELECT enabled,next_run FROM report_schedule WHERE owner=?',(u,)).fetchone() or {'enabled':0,'next_run':0}),'ai_configured':bool(os.getenv('AI_API_KEY') and os.getenv('AI_API_URL') and os.getenv('AI_MODEL'))}
                     for t in ('customers','products','orders','tasks','events'): result[t]=[dict(x) for x in c.execute(f'SELECT * FROM {t} WHERE owner=? ORDER BY id DESC LIMIT 500',(u,))]
@@ -233,6 +240,12 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/api/schedule':
                     enabled=number(body.get('enabled'),0,1)
                     c.execute('INSERT INTO report_schedule VALUES(?,?,?) ON CONFLICT(owner) DO UPDATE SET enabled=excluded.enabled,next_run=excluded.next_run',(u,enabled,int(time.time()) if enabled else 0)); log(c,u,'Күндік есеп кестесі өзгертілді')
+                elif path=='/api/meeting':
+                    brief=clean(body.get('brief'),900)
+                    if c.execute("SELECT count(*) FROM tasks WHERE owner=? AND status IN ('queued','running')",(u,)).fetchone()[0]>=5: raise ValueError('Кезек толы')
+                    if c.execute('SELECT count(*) FROM tasks WHERE owner=? AND created>?',(u,int(time.time())-86400)).fetchone()[0]>=50: raise ValueError('Күндік сынақ лимиті аяқталды')
+                    c.execute("INSERT INTO tasks(owner,question,status,created,kind) VALUES(?,?,'queued',?,'operations')",(u,PREFIX+brief,int(time.time())))
+                    log(c,u,'AI жиналыс кезекке қосылды')
                 elif path=='/api/tasks':
                     if c.execute("SELECT count(*) FROM tasks WHERE owner=? AND status IN ('queued','running')",(u,)).fetchone()[0]>=5: raise ValueError('Кезек толы')
                     if c.execute('SELECT count(*) FROM tasks WHERE owner=? AND created>?',(u,int(time.time())-86400)).fetchone()[0]>=50: raise ValueError('Күндік сынақ лимиті аяқталды')
