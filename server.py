@@ -269,6 +269,7 @@ class Handler(BaseHTTPRequestHandler):
                     c.commit()
                     if not allowed: return self.send(429,{'error':'Қайталау лимиті. 10 минуттан кейін көріңіз.'})
                     c.execute('BEGIN IMMEDIATE')
+                    if c.execute("SELECT count(*) FROM tasks WHERE owner=? AND status IN ('queued','running')",(u,)).fetchone()[0]>=5: raise ValueError('Кезек толы')
                     changed=c.execute("UPDATE tasks SET status='queued' WHERE owner=? AND id=? AND status='failed'",(u,tid)).rowcount
                     if changed!=1: return self.send(409,{'error':'Тапсырма күйі өзгерді'})
                     log(c,u,'AI жиналыс жалғастыруға кезекке қосылды')
