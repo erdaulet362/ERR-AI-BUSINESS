@@ -18,8 +18,8 @@ jobs:
           curl --fail --location --max-time 90 --retry 1 -o llama.zip https://github.com/ggml-org/llama.cpp/releases/download/b6000/llama-b6000-bin-ubuntu-x64.zip
           echo '66244356dd242ae3a2510929ec4a840db65a3f9e7ad712918dbf02a266badfa5  llama.zip' | sha256sum -c -
           unzip -q llama.zip
-          curl --fail --location --max-time 90 --retry 1 -o model.gguf https://huggingface.co/unsloth/SmolLM2-135M-Instruct-GGUF/resolve/9e6855bc4be717fca1ef21360a1db4b29d5c559a/SmolLM2-135M-Instruct-Q4_K_M.gguf
-          echo 'ed5fa30c487b282ec156c29062f1222e5c20875a944ac98289dbd242e947f747  model.gguf' | sha256sum -c -
+          curl --fail --location --max-time 90 --retry 1 -o model.gguf https://huggingface.co/second-state/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/Qwen2.5-0.5B-Instruct-Q2_K.gguf
+          echo '0183050b0aa6a58c451fb558d3fdfa550c3dd6ba835561805778d30bdd79e44a  model.gguf' | sha256sum -c -
       - name: Run actual inference on synthetic prompt
         shell: bash
         run: |
@@ -28,10 +28,10 @@ jobs:
           cli="$(find . -type f -name llama-cli -print -quit)"
           test -n "$cli"
           export LD_LIBRARY_PATH="$(dirname "$cli")"
-          /usr/bin/time -v -o memory.txt timeout 90 "$cli" -m model.gguf -c 512 -b 32 -ub 32 -t 1 -n 64 --temp 0 --no-conversation -p $'<|im_start|>user\nWrite two short advertising slogans for a fictional book shop.<|im_end|>\n<|im_start|>assistant\n' > answer.txt 2>runtime.txt
+          /usr/bin/time -v -o memory.txt timeout 90 "$cli" -m model.gguf -c 512 -b 32 -ub 32 -t 1 -n 64 --temp 0 --no-conversation -p $'<|im_start|>user\nПридумай два коротких рекламных слогана для вымышленного книжного магазина. Ответь на русском языке.<|im_end|>\n<|im_start|>assistant\n' > answer.txt 2>runtime.txt
           cat answer.txt
           cat memory.txt
           grep -E 'eval time|tokens per second' runtime.txt || true
           test -s answer.txt
           rss="$(awk -F: '/Maximum resident set size/{gsub(/ /,"",$2);print $2}' memory.txt)"
-          test "$rss" -lt 400000
+          test "$rss" -lt 450000
