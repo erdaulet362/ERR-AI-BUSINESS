@@ -1,0 +1,15 @@
+PASS invite-protected registration
+PASS unauthenticated denied
+PASS register, unique accounts
+PASS tenant isolation and foreign object access rejection
+PASS validation, oversell and cross-origin rejection
+PASS concurrent confirmation, transactional inventory, totals
+PASS background catalog worker
+PASS four deterministic business agents and task isolation
+PASS scheduled report, persistent next run and disable
+PASS login throttling
+PASS logout, login, persisted data
+PASS signed webhook verification, invalid signature and exact replay rejection
+PASS mobile UI with bridged HTTP transport, XSS escaping, no JS page errors
+PASS mocked AI provider contract, catalog tenant isolation, no customer record in payload
+PASS private SQLite backup and integrity verification
