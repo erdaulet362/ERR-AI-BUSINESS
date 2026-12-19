@@ -210,7 +210,7 @@ class Handler(BaseHTTPRequestHandler):
                 if method=='POST' and path=='/api/logout':
                     c.execute('DELETE FROM sessions WHERE token=?',(hashlib.sha256(token.encode()).hexdigest(),)); c.commit(); return self.send(200,{},cookie='err_session=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0'+('; Secure' if SECURE else ''))
                 if method=='GET' and path=='/api/meeting':
-                    rows=[dict(x) for x in c.execute("SELECT id,question,status,result,created FROM tasks WHERE owner=? AND kind='operations' AND question LIKE ? ORDER BY id DESC LIMIT 20",(u,PREFIX+'%'))]
+                    rows=[dict(x) for x in c.execute("SELECT id,question,status,result,created FROM tasks WHERE owner=? AND kind='operations' AND substr(question,1,?)=? ORDER BY id DESC LIMIT 20",(u,len(PREFIX),PREFIX))]
                     return self.send(200,{'company':r['company'],'ai_configured':meeting_configured(),'meetings':rows})
                 if method=='GET' and path=='/api/state':
                     result={'company':r['company'],'metrics':metrics(c,u),'report_schedule':dict(c.execute('SELECT enabled,next_run FROM report_schedule WHERE owner=?',(u,)).fetchone() or {'enabled':0,'next_run':0}),'ai_configured':bool(os.getenv('AI_API_KEY') and os.getenv('AI_API_URL') and os.getenv('AI_MODEL'))}
