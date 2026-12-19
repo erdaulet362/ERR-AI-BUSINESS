@@ -15,6 +15,7 @@ def init():
         with db() as c:
             c.execute('SELECT id FROM accounts LIMIT 0')
             c.execute('SELECT kind FROM tasks LIMIT 0')
+            c.execute('SELECT enabled FROM meeting_schedule LIMIT 0')
             c.execute("UPDATE tasks SET status='failed',result='Сервер қайта іске қосылды. Қайталап жіберіңіз.' WHERE status='running'")
             c.execute('DELETE FROM auth_limits WHERE expires<=?',(int(time.time()),))
         return
@@ -28,6 +29,8 @@ CREATE TABLE IF NOT EXISTS orders(id INTEGER PRIMARY KEY,owner INTEGER NOT NULL 
 CREATE TABLE IF NOT EXISTS tasks(id INTEGER PRIMARY KEY,owner INTEGER NOT NULL REFERENCES accounts(id),question TEXT NOT NULL,status TEXT NOT NULL CHECK(status IN ('queued','running','done','failed')),result TEXT NOT NULL DEFAULT '',created INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS auth_limits(bucket TEXT PRIMARY KEY, count INTEGER NOT NULL, expires INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS report_schedule(owner INTEGER PRIMARY KEY REFERENCES accounts(id), enabled INTEGER NOT NULL CHECK(enabled IN (0,1)), next_run INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS meeting_schedule(owner INTEGER PRIMARY KEY REFERENCES accounts(id),enabled INTEGER NOT NULL CHECK(enabled IN (0,1)),brief TEXT NOT NULL CHECK(length(brief)<=900 AND (enabled=0 OR length(trim(brief))>0)),interval_seconds INTEGER NOT NULL CHECK(interval_seconds IN (86400,604800)),next_run INTEGER NOT NULL CHECK(next_run>=0));
+CREATE INDEX IF NOT EXISTS meeting_schedule_due_idx ON meeting_schedule(next_run) WHERE enabled=1;
 CREATE INDEX IF NOT EXISTS idx_tasks_queue ON tasks(status,id);
 CREATE TABLE IF NOT EXISTS webhook_receipts(digest TEXT PRIMARY KEY,created INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY,owner INTEGER NOT NULL REFERENCES accounts(id),message TEXT NOT NULL,created INTEGER NOT NULL);
@@ -50,6 +53,7 @@ def metrics(c,u):
 
 from business_skills import operations
 from meeting import PREFIX, meeting, configured as meeting_configured
+from meeting_schedule import get_schedule, save_schedule, enqueue_due
 KINDS={'catalog','inventory','report','marketing','quality','operations'}
 def run_agent(c,u,kind,q):
     if kind=='operations':
@@ -113,7 +117,7 @@ def worker():
     while True:
         try:
             with db() as c:
-                c.execute('BEGIN IMMEDIATE'); schedule_due(c,int(time.time())); r=c.execute("SELECT * FROM tasks WHERE status='queued' ORDER BY id LIMIT 1").fetchone()
+                c.execute('BEGIN IMMEDIATE'); schedule_due(c,int(time.time())); enqueue_due(c,int(time.time())); r=c.execute("SELECT * FROM tasks WHERE status='queued' ORDER BY id LIMIT 1").fetchone()
                 if r: c.execute("UPDATE tasks SET status='running' WHERE id=?",(r['id'],))
             if not r: time.sleep(3 if os.getenv('ERR_DATABASE_URL') else .5); continue
             try:
@@ -211,7 +215,7 @@ class Handler(BaseHTTPRequestHandler):
                     c.execute('DELETE FROM sessions WHERE token=?',(hashlib.sha256(token.encode()).hexdigest(),)); c.commit(); return self.send(200,{},cookie='err_session=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0'+('; Secure' if SECURE else ''))
                 if method=='GET' and path=='/api/meeting':
                     rows=[dict(x) for x in c.execute("SELECT id,question,status,result,created FROM tasks WHERE owner=? AND kind='operations' AND substr(question,1,?)=? ORDER BY id DESC LIMIT 20",(u,len(PREFIX),PREFIX))]
-                    return self.send(200,{'company':r['company'],'ai_configured':meeting_configured(),'meetings':rows})
+                    return self.send(200,{'company':r['company'],'ai_configured':meeting_configured(),'meetings':rows,'schedule':get_schedule(c,u)})
                 if method=='GET' and path=='/api/state':
                     result={'company':r['company'],'metrics':metrics(c,u),'report_schedule':dict(c.execute('SELECT enabled,next_run FROM report_schedule WHERE owner=?',(u,)).fetchone() or {'enabled':0,'next_run':0}),'ai_configured':bool(os.getenv('AI_API_KEY') and os.getenv('AI_API_URL') and os.getenv('AI_MODEL'))}
                     for t in ('customers','products','orders','tasks','events'): result[t]=[dict(x) for x in c.execute(f'SELECT * FROM {t} WHERE owner=? ORDER BY id DESC LIMIT 500',(u,))]
@@ -240,6 +244,9 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/api/schedule':
                     enabled=number(body.get('enabled'),0,1)
                     c.execute('INSERT INTO report_schedule VALUES(?,?,?) ON CONFLICT(owner) DO UPDATE SET enabled=excluded.enabled,next_run=excluded.next_run',(u,enabled,int(time.time()) if enabled else 0)); log(c,u,'Күндік есеп кестесі өзгертілді')
+                elif path=='/api/meeting/schedule':
+                    save_schedule(c,u,body.get('enabled'),body.get('brief'),body.get('interval_seconds'),int(time.time()))
+                    log(c,u,'AI жиналыс кестесі сақталды')
                 elif path=='/api/meeting':
                     brief=clean(body.get('brief'),900)
                     if c.execute("SELECT count(*) FROM tasks WHERE owner=? AND status IN ('queued','running')",(u,)).fetchone()[0]>=5: raise ValueError('Кезек толы')
