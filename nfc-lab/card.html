@@ -11,4 +11,30 @@ el('form').onsubmit=e=>{e.preventDefault();try{const u=new URL(el('url').value.t
 el('reset').onclick=()=>{custom=false;el('name').textContent=el('business').value='ERR WEB';el('url').value='https://err-nfc-lab.onrender.com/';el('link').href='./';el('status').textContent='';render()};
 el('share').onclick=async()=>{const url=location.href.split('#')[0];try{if(navigator.share){await navigator.share({title:'ERR WEB Smart Card',url});}else if(navigator.clipboard){await navigator.clipboard.writeText(url);el('shareStatus').textContent=ru?'Ссылка на демо скопирована.':'Демо сілтемесі көшірілді.'}else{el('shareStatus').textContent=url}}catch(e){if(e.name!=='AbortError')el('shareStatus').textContent=url}};
 render();
+</script><script>
+(function(){
+const $=id=>document.getElementById(id);
+const defaults={name:"ERR WEB",description:"Цифрлық визитка · NFC · QR",url:"https://err-nfc-lab.onrender.com/"};
+const key="err-smart-card-draft-v1";
+function validate(raw){if(!raw||typeof raw.name!=="string"||typeof raw.description!=="string"||typeof raw.url!=="string")throw Error("Invalid card");
+const name=raw.name.trim(),description=raw.description.trim(),url=new URL(raw.url.trim());
+if(!name||name.length>70||description.length>180||url.protocol!=="https:"||url.username||url.password||url.href.length>500)throw Error("Invalid card");
+return {name,description,url:url.href};}
+function encode(data){return encodeURIComponent(JSON.stringify(validate(data)));}
+function decode(fragment){if(fragment.length>5000)throw Error("Invalid card");return validate(JSON.parse(decodeURIComponent(fragment)));}
+function readForm(){return validate({name:$("business").value,description:$("description").value,url:$("url").value});}
+function setForm(data){$("business").value=data.name;$("description").value=data.description;$("url").value=data.url;$("form").dispatchEvent(new Event("submit",{cancelable:true,bubbles:true}));}
+function status(kk,ru){$("status").textContent=document.documentElement.lang==="ru"?ru:kk;}
+function sharedURL(data){return location.origin+location.pathname+"#card="+encode(data);}
+const actions=document.createElement("div");
+actions.innerHTML='<button class="btn secondary" id="saveDraft" type="button">Осы браузерге сақтау / Сохранить черновик</button><button class="btn" id="makeLink" type="button">Жеке сілтеме / Создать ссылку</button><label for="publicLink">Ашық сілтеме / Публичная ссылка</label><input id="publicLink" readonly placeholder="https://…"><button class="btn secondary" id="copyLink" type="button">Көшіру / Копировать</button><p><small>Сілтемедегі деректерді кез келген адам көре алады. Құпия дерек енгізбеңіз. / Данные в ссылке доступны любому получателю. Не вводите секреты.</small></p>';
+$("form").append(actions);
+$("saveDraft").onclick=()=>{try{const data=readForm();localStorage.setItem(key,JSON.stringify(data));setForm(data);status("Нұсқа осы браузерде сақталды.","Черновик сохранён в этом браузере.");}catch(e){status("Сақтау мүмкін болмады. Өрістерді тексеріңіз.","Не удалось сохранить. Проверьте поля.");}};
+$("makeLink").onclick=()=>{try{const data=readForm();setForm(data);$("publicLink").value=sharedURL(data);status("Жеке ашық сілтеме дайын.","Публичная ссылка готова.");}catch(e){status("Өрістерді тексеріңіз.","Проверьте поля.");}};
+$("copyLink").onclick=async()=>{const field=$("publicLink");if(!field.value){status("Алдымен сілтемені жасаңыз.","Сначала создайте ссылку.");return;}try{await navigator.clipboard.writeText(field.value);status("Сілтеме көшірілді.","Ссылка скопирована.");}catch(e){field.select();status("Сілтемені қолмен көшіріңіз.","Скопируйте ссылку вручную.");}};
+$("form").addEventListener("reset",()=>{$("publicLink").value="";});
+$("reset").addEventListener("click",()=>{try{localStorage.removeItem(key);}catch(e){}$("publicLink").value="";});
+$("privacy").textContent="Черновик / Нұсқа: браузерде сақталады. Жеке сілтеме / Персональная ссылка: деректер сілтемеде сақталады.";
+if(location.hash.startsWith("#card=")){try{setForm(decode(location.hash.slice(6)));$("editor").hidden=true;$("tag").textContent="SMART CARD";$("aboutTitle").textContent="ERR Smart Card";$("about").textContent="NFC · QR";$("lab").hidden=true;const about=$("about").parentElement;about.hidden=true;$("lang").hidden=true;}catch(e){status("Сілтеме жарамсыз.","Некорректная ссылка.");}}else{try{const saved=localStorage.getItem(key);if(saved)setForm(validate(JSON.parse(saved)));}catch(e){}}
+})();
 </script></body></html>
