@@ -39,8 +39,10 @@ def metrics(c,u):
     o=c.execute("SELECT count(*) n, COALESCE(sum(total),0) total FROM orders WHERE owner=? AND status='confirmed'",(u,)).fetchone()
     return dict(confirmed=o['n'],total=o['total'],customers=c.execute('SELECT count(*) FROM customers WHERE owner=?',(u,)).fetchone()[0],products=c.execute('SELECT count(*) FROM products WHERE owner=?',(u,)).fetchone()[0],stock=c.execute('SELECT COALESCE(sum(stock),0) FROM products WHERE owner=?',(u,)).fetchone()[0],drafts=c.execute("SELECT count(*) FROM orders WHERE owner=? AND status='draft'",(u,)).fetchone()[0])
 
-KINDS={'catalog','inventory','report','marketing','quality'}
+from business_skills import operations
+KINDS={'catalog','inventory','report','marketing','quality','operations'}
 def run_agent(c,u,kind,q):
+    if kind=='operations': return operations(lambda stage: run_agent(c,u,stage,q))
     if kind=='catalog': return assistant(c,u,q)
     if kind=='report':
         m=metrics(c,u);return f"Дерекқор есебі: клиенттер {m['customers']}; расталған тапсырыстар {m['confirmed']}; жалпы расталған сома {m['total']:,} ₸; ашық жобалар {m['drafts']}. Бұл төлем немесе таза пайда емес."
