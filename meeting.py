@@ -1,6 +1,9 @@
 """Sequential meeting drafts. No external actions, no customer data to providers."""
 import json
 import os
+import ssl
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -14,6 +17,32 @@ ROLES = (
 
 def configured():
     return bool(os.getenv("AI_API_KEY") and os.getenv("AI_API_URL") and os.getenv("AI_MODEL", "").endswith(":free"))
+
+def request_with_retry(opener, request, sleep=time.sleep):
+    """At most three attempts; never retry auth, TLS validation or long cooldowns."""
+    for attempt in range(3):
+        delay = 2 ** attempt
+        try:
+            with opener.open(request, timeout=18) as response:
+                return response.read(131073)
+        except urllib.error.HTTPError as error:
+            code = error.code
+            retry_after = error.headers.get("Retry-After") if error.headers else None
+            error.close()
+            if code not in (429, 502, 503, 504) or attempt == 2:
+                raise
+            if retry_after is not None:
+                if not retry_after.strip().isdigit():
+                    raise
+                delay = max(delay, int(retry_after))
+                if delay > 15:
+                    raise
+        except (TimeoutError, urllib.error.URLError) as error:
+            reason = getattr(error, "reason", error)
+            if not isinstance(reason, TimeoutError) or isinstance(reason, ssl.SSLError) or attempt == 2:
+                raise
+        sleep(delay)
+
 
 def complete(prompt, prior, role):
     url = os.environ["AI_API_URL"]
@@ -29,8 +58,7 @@ def complete(prompt, prior, role):
     ], "temperature": 0.4, "max_tokens": 360}
     request = urllib.request.Request(url, data=json.dumps(payload).encode(),
         headers={"Authorization": "Bearer " + os.environ["AI_API_KEY"], "Content-Type": "application/json"})
-    with urllib.request.build_opener(NoRedirect()).open(request, timeout=18) as response:
-        raw = response.read(131073)
+    raw = request_with_retry(urllib.request.build_opener(NoRedirect()), request)
     if len(raw) > 131072:
         raise ValueError("Oversized response")
     answer = json.loads(raw)["choices"][0]["message"]["content"]
