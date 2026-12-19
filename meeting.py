@@ -38,7 +38,7 @@ def complete(prompt, prior, role):
         raise ValueError("Empty provider response")
     return answer.strip()[:2200]
 
-def meeting(brief, generate=None):
+def meeting(brief, generate=None, checkpoint=None, progress=None):
     brief = brief.strip()
     if not brief or len(brief) > 900:
         raise ValueError("Тапсырма 1–900 таңба болуы керек")
@@ -51,11 +51,26 @@ def meeting(brief, generate=None):
         "0–3 сек: A немесе B хугы. 3–10 сек: мәселе. 10–25 сек: мысал мен шешім. 25–30 сек: қорытынды және келесі әрекет. Мәтін жобасын редакциялау қажет.",
         "Алдыңғы сценарий бойынша: 0–3 сек ірі план; 3–10 сек түсіндірме; 10–25 сек экрандық мысал; соңында қысқа титр. Дыбыс, оқылым, авторлық құқық пен фактіні тексеру. Видео рендерленген жоқ."
     ]
+    mode = "ai_draft" if provider else "rules"
     outputs = []
+    if checkpoint:
+        if checkpoint.get("version") != 1 or checkpoint.get("brief") != brief or checkpoint.get("mode") != mode:
+            raise ValueError("Incompatible checkpoint")
+        saved = checkpoint.get("messages", [])
+        if not isinstance(saved, list) or len(saved) > len(ROLES):
+            raise ValueError("Invalid checkpoint")
+        for item, (key, name, _) in zip(saved, ROLES):
+            if not isinstance(item, dict) or item.get("role") != key or item.get("name") != name or not isinstance(item.get("text"), str):
+                raise ValueError("Invalid checkpoint role")
+            outputs.append(dict(item))
     for i, (key, name, instruction) in enumerate(ROLES):
+        if i < len(outputs):
+            continue
         if provider:
             answer = provider(brief, outputs, instruction)
         else:
             answer = drafts[i]
         outputs.append({"role": key, "name": name, "text": answer})
-    return {"version": 1, "mode": "ai_draft" if provider else "rules", "brief": brief, "messages": outputs}
+        if progress:
+            progress({"version": 1, "mode": mode, "brief": brief, "messages": [dict(m) for m in outputs]})
+    return {"version": 1, "mode": mode, "brief": brief, "messages": outputs}
