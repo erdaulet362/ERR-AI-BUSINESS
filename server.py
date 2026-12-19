@@ -16,7 +16,7 @@ def init():
             c.execute('SELECT id FROM accounts LIMIT 0')
             c.execute('SELECT kind FROM tasks LIMIT 0')
             c.execute('SELECT enabled FROM meeting_schedule LIMIT 0')
-            c.execute("UPDATE tasks SET status='failed',result='Сервер қайта іске қосылды. Қайталап жіберіңіз.' WHERE status='running'")
+            c.execute("UPDATE tasks SET status='failed',result=CASE WHEN substr(question,1,?)=? THEN result ELSE 'Сервер қайта іске қосылды. Қайталап жіберіңіз.' END WHERE status='running'",(len(PREFIX),PREFIX))
             c.execute('DELETE FROM auth_limits WHERE expires<=?',(int(time.time()),))
         return
     with db() as c:
@@ -35,7 +35,7 @@ CREATE INDEX IF NOT EXISTS idx_tasks_queue ON tasks(status,id);
 CREATE TABLE IF NOT EXISTS webhook_receipts(digest TEXT PRIMARY KEY,created INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY,owner INTEGER NOT NULL REFERENCES accounts(id),message TEXT NOT NULL,created INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS idx_events_owner ON events(owner,id);
-'''); c.execute("UPDATE tasks SET status='failed',result='Сервер қайта іске қосылды. Қайталап жіберіңіз.' WHERE status='running'")
+'''); c.execute("UPDATE tasks SET status='failed',result=CASE WHEN substr(question,1,?)=? THEN result ELSE 'Сервер қайта іске қосылды. Қайталап жіберіңіз.' END WHERE status='running'",(len(PREFIX),PREFIX))
 
         cols={r['name'] for r in c.execute('PRAGMA table_info(tasks)')}
         if 'kind' not in cols: c.execute("ALTER TABLE tasks ADD COLUMN kind TEXT NOT NULL DEFAULT 'catalog'")
@@ -120,12 +120,28 @@ def worker():
                 c.execute('BEGIN IMMEDIATE'); schedule_due(c,int(time.time())); enqueue_due(c,int(time.time())); r=c.execute("SELECT * FROM tasks WHERE status='queued' ORDER BY id LIMIT 1").fetchone()
                 if r: c.execute("UPDATE tasks SET status='running' WHERE id=?",(r['id'],))
             if not r: time.sleep(3 if os.getenv('ERR_DATABASE_URL') else .5); continue
+            is_meeting=r['kind']=='operations' and r['question'].startswith(PREFIX)
             try:
-                with db() as c: answer=run_agent(c,r['owner'],r['kind'],r['question'])
+                if is_meeting:
+                    checkpoint=None
+                    if r['result'].startswith('{'):
+                        checkpoint=json.loads(r['result'])
+                    def progress(data):
+                        with db() as c:
+                            changed=c.execute("UPDATE tasks SET result=? WHERE id=? AND owner=? AND status='running'",(json.dumps(data,ensure_ascii=False),r['id'],r['owner'])).rowcount
+                            if changed!=1: raise RuntimeError('Task no longer active')
+                    answer=json.dumps(meeting(r['question'][len(PREFIX):],checkpoint=checkpoint,progress=progress),ensure_ascii=False)
+                else:
+                    with db() as c: answer=run_agent(c,r['owner'],r['kind'],r['question'])
                 status='done'
-            except Exception: answer='Провайдер жауабы алынбады. Қайта сынап көріңіз.'; status='failed'
+            except Exception:
+                answer='Провайдер жауабы алынбады. Қайта сынап көріңіз.'; status='failed'
             with db() as c:
-                c.execute('UPDATE tasks SET status=?,result=? WHERE id=?',(status,answer,r['id'])); log(c,r['owner'],'Менеджер тапсырмасы: '+status)
+                if is_meeting and status=='failed':
+                    c.execute("UPDATE tasks SET status='failed' WHERE id=? AND owner=? AND status='running'",(r['id'],r['owner']))
+                else:
+                    c.execute("UPDATE tasks SET status=?,result=? WHERE id=? AND owner=? AND status='running'",(status,answer,r['id'],r['owner']))
+                log(c,r['owner'],'Менеджер тапсырмасы: '+status)
         except Exception:
             logging.error('Worker database or task failure')
             time.sleep(5)
@@ -244,6 +260,18 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=='/api/schedule':
                     enabled=number(body.get('enabled'),0,1)
                     c.execute('INSERT INTO report_schedule VALUES(?,?,?) ON CONFLICT(owner) DO UPDATE SET enabled=excluded.enabled,next_run=excluded.next_run',(u,enabled,int(time.time()) if enabled else 0)); log(c,u,'Күндік есеп кестесі өзгертілді')
+                elif path=='/api/meeting/retry':
+                    tid=number(body.get('id'),1,2**31-1)
+                    task=c.execute("SELECT id FROM tasks WHERE owner=? AND id=? AND kind='operations' AND substr(question,1,?)=? AND status='failed'",(u,tid,len(PREFIX),PREFIX)).fetchone()
+                    if not task: return self.send(404,{'error':'Қайталауға болатын тапсырма табылмады'})
+                    if c.execute("SELECT count(*) FROM tasks WHERE owner=? AND status IN ('queued','running')",(u,)).fetchone()[0]>=5: raise ValueError('Кезек толы')
+                    allowed=rate(c,'meeting_retry:'+str(u),3,600)
+                    c.commit()
+                    if not allowed: return self.send(429,{'error':'Қайталау лимиті. 10 минуттан кейін көріңіз.'})
+                    c.execute('BEGIN IMMEDIATE')
+                    changed=c.execute("UPDATE tasks SET status='queued' WHERE owner=? AND id=? AND status='failed'",(u,tid)).rowcount
+                    if changed!=1: return self.send(409,{'error':'Тапсырма күйі өзгерді'})
+                    log(c,u,'AI жиналыс жалғастыруға кезекке қосылды')
                 elif path=='/api/meeting/schedule':
                     save_schedule(c,u,body.get('enabled'),body.get('brief'),body.get('interval_seconds'),int(time.time()))
                     log(c,u,'AI жиналыс кестесі сақталды')
