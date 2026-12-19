@@ -5,10 +5,19 @@ from http.cookies import SimpleCookie
 ROOT=Path(__file__).resolve().parent
 DB=os.getenv('DB_PATH',str(ROOT/'business.sqlite3')); PORT=int(os.getenv('PORT','8000')); SECURE=os.getenv('SECURE_COOKIES','0')=='1'
 
+from db_adapter import connect
+
 def db():
-    c=sqlite3.connect(DB,timeout=10); c.row_factory=sqlite3.Row; c.execute('PRAGMA foreign_keys=ON'); return c
+    return connect(DB)
 
 def init():
+    if os.getenv('ERR_DATABASE_URL'):
+        with db() as c:
+            c.execute('SELECT id FROM accounts LIMIT 0')
+            c.execute('SELECT kind FROM tasks LIMIT 0')
+            c.execute("UPDATE tasks SET status='failed',result='Сервер қайта іске қосылды. Қайталап жіберіңіз.' WHERE status='running'")
+            c.execute('DELETE FROM auth_limits WHERE expires<=?',(int(time.time()),))
+        return
     with db() as c:
         c.executescript('''PRAGMA journal_mode=WAL;
 CREATE TABLE IF NOT EXISTS accounts(id INTEGER PRIMARY KEY,email TEXT UNIQUE NOT NULL,password TEXT NOT NULL,company TEXT NOT NULL);
@@ -103,14 +112,16 @@ def worker():
             with db() as c:
                 c.execute('BEGIN IMMEDIATE'); schedule_due(c,int(time.time())); r=c.execute("SELECT * FROM tasks WHERE status='queued' ORDER BY id LIMIT 1").fetchone()
                 if r: c.execute("UPDATE tasks SET status='running' WHERE id=?",(r['id'],))
-            if not r: time.sleep(.5); continue
+            if not r: time.sleep(3 if os.getenv('ERR_DATABASE_URL') else .5); continue
             try:
                 with db() as c: answer=run_agent(c,r['owner'],r['kind'],r['question'])
                 status='done'
             except Exception: answer='Провайдер жауабы алынбады. Қайта сынап көріңіз.'; status='failed'
             with db() as c:
                 c.execute('UPDATE tasks SET status=?,result=? WHERE id=?',(status,answer,r['id'])); log(c,r['owner'],'Менеджер тапсырмасы: '+status)
-        except Exception: time.sleep(1)
+        except Exception:
+            logging.error('Worker database or task failure')
+            time.sleep(5)
 
 class Handler(BaseHTTPRequestHandler):
     def setup(self):
@@ -157,7 +168,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200,(ROOT/('index.html' if path=='/' else 'demo.html')).read_bytes(),'text/html; charset=utf-8')
             if method=='GET' and path=='/health':
                 with db() as c: c.execute('SELECT 1')
-                return self.send(200,{'status':'ok'})
+                return self.send(200,{'status':'ok','database':'postgresql' if os.getenv('ERR_DATABASE_URL') else 'sqlite'})
             body={}
             if method=='POST':
                 # JSON-only writes and same-origin check prevent simple cross-site form submissions.
@@ -232,7 +243,7 @@ class Handler(BaseHTTPRequestHandler):
                 c.commit(); return self.send(200,{'ok':True})
         except (ValueError,TypeError,KeyError,sqlite3.IntegrityError) as e: return self.send(400,{'error':'Email бұрын тіркелген немесе деректер жарамсыз' if isinstance(e,sqlite3.IntegrityError) else str(e)[:160]})
         except Exception:
-            logging.exception('Request failed')
+            logging.error('Request failed')
             return self.send(500,{'error':'Сервер қатесі'})
 if __name__=='__main__':
     if SECURE and os.getenv('ALLOW_SIGNUP','1')=='1' and not os.getenv('SIGNUP_INVITE'): raise SystemExit('Public signup requires SIGNUP_INVITE')
