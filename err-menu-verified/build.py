@@ -62,7 +62,14 @@ def verify(it):
   demo=None
   for href,label in parser.links:
    if (label.strip().lower() in ('live view','live preview','live demo','preview','demo') or ('preview' in label.strip().lower() and len(label.strip())<40)) and href:
-    try:demo=resolve_demo(p.urljoin(final,href));break
+    try:
+     candidate=resolve_demo(p.urljoin(final,href))
+     if 'themewagon.com' in source:
+      host=p.urlparse(candidate).hostname or ''
+      expected=re.sub(r'[^a-z0-9]','',name.lower())
+      actual=re.sub(r'[^a-z0-9]','',p.urlparse(candidate).path.lower())
+      if host!='preview.themewagon.com' or expected not in actual:raise ValueError('unrelated demo')
+     demo=candidate;break
     except Exception as exc:print('DEMO SKIP',name,str(exc),flush=True)
   if not demo:raise ValueError('no working direct demo')
   candidates=[]
@@ -92,3 +99,13 @@ os.makedirs('public',exist_ok=True)
 with open('catalog.html',encoding='utf-8') as f: page=f.read()
 with open('public/index.html','w',encoding='utf-8') as f:f.write(page.replace('__VERIFIED_DATA__',json.dumps(data,ensure_ascii=False).replace('<','\\u003c')))
 with open('public/verified.json','w',encoding='utf-8') as f:json.dump(data,f,ensure_ascii=False)
+
+# Verify the actual published catalog script parses before publishing, when Node is present.
+import shutil, subprocess
+if shutil.which('node'):
+ with open('public/index.html',encoding='utf-8') as f: published=f.read()
+ js=published.split('<script>',1)[1].split('</script>',1)[0]
+ with open('catalog-test.js','w',encoding='utf-8') as f:f.write(js)
+ subprocess.run(['node','--check','catalog-test.js'],check=True)
+ print('CATALOG_JS_SYNTAX=PASS',flush=True)
+else:print('CATALOG_JS_SYNTAX=NODE_UNAVAILABLE',flush=True)
