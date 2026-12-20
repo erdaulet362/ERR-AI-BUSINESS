@@ -1,6 +1,7 @@
 import concurrent.futures as cf, urllib.request as u, urllib.parse as p, json, re, os, html
 from html.parser import HTMLParser
 ITEMS=json.loads("[[\"Frost Bakery\",\"Кондитерлік\",\"https://templatemo.com/tm-613-frost-bakery\"],[\"Klassy Cafe\",\"Ресторан\",\"https://templatemo.com/tm-558-klassy-cafe\"],[\"Simple House\",\"Ресторан\",\"https://templatemo.com/tm-539-simple-house\"],[\"Eatery\",\"Ресторан\",\"https://templatemo.com/tm-515-eatery\"],[\"Victory\",\"Ресторан\",\"https://templatemo.com/tm-507-victory\"],[\"Cafe House\",\"Кофейня\",\"https://templatemo.com/tm-466-cafe-house\"],[\"Pizza\",\"Пицца\",\"https://templatemo.com/tm-459-pizza\"],[\"Grill\",\"Ресторан\",\"https://templatemo.com/tm-417-grill\"],[\"Restoran\",\"Ресторан\",\"https://htmlcodex.com/bootstrap-restaurant-template/\"],[\"BD Restaurant\",\"Ресторан\",\"https://htmlcodex.com/bd-restaurant-html-restaurant-template/\"],[\"Baker\",\"Кондитерлік\",\"https://htmlcodex.com/bakery-website-template/\"],[\"Burger King\",\"Фастфуд\",\"https://htmlcodex.com/food-website-template/\"],[\"KOPPEE\",\"Кофейня\",\"https://htmlcodex.com/coffee-shop-html-template/\"],[\"Italian Cuisine\",\"Ресторан\",\"https://htmlcodex.com/free-restaurant-templates/\"],[\"CakeZone\",\"Кондитерлік\",\"https://htmlcodex.com/cake-shop-website-template/\"],[\"CHEFER\",\"Ресторан\",\"https://htmlcodex.com/chef-website-template/\"]]")
+ITEMS += json.loads("[[\"iCREAM\",\"Кондитерлік\",\"https://htmlcodex.com/ice-cream-shop-website-template/\"],[\"Pizza (Colorlib)\",\"Пицца\",\"https://colorlib.com/wp/template/pizza/\"],[\"Bakery (Colorlib)\",\"Кондитерлік\",\"https://colorlib.com/wp/template/bakery/\"],[\"Foodfun (Colorlib)\",\"Фастфуд\",\"https://colorlib.com/wp/template/foodfun/\"],[\"Bakery2 (Colorlib)\",\"Кондитерлік\",\"https://colorlib.com/wp/template/bakery2/\"],[\"Restaurant (Colorlib)\",\"Ресторан\",\"https://colorlib.com/wp/template/restaurant/\"],[\"Diner (Colorlib)\",\"Ресторан\",\"https://colorlib.com/wp/template/diner/\"],[\"Tasteit (Colorlib)\",\"Ресторан\",\"https://colorlib.com/wp/template/tasteit/\"],[\"Sneaky (Colorlib)\",\"Ресторан\",\"https://colorlib.com/wp/template/sneaky/\"],[\"TheVenue (Colorlib)\",\"Ресторан\",\"https://colorlib.com/wp/template/thevenue/\"],[\"Cake (Colorlib)\",\"Кондитерлік\",\"https://colorlib.com/wp/template/cake/\"],[\"Appetizer (Colorlib)\",\"Ресторан\",\"https://colorlib.com/wp/template/appetizer/\"],[\"SpiceHaven\",\"Ресторан\",\"https://themewagon.com/themes/spicehaven/\"],[\"Chef’sKitchen\",\"Ресторан\",\"https://themewagon.com/themes/chefskitchen/\"],[\"FoodwaGon\",\"Фастфуд\",\"https://themewagon.com/themes/free-bootstrap-5-html5-restaurant-food-website-template-foodwagon/\"],[\"Risotto\",\"Ресторан\",\"https://themewagon.com/themes/free-html5-restaurant-website-template-one-page/\"],[\"Meal\",\"Ресторан\",\"https://themewagon.com/themes/free-html5-responsive-restaurant-template/\"],[\"Coffee\",\"Кофейня\",\"https://themewagon.com/themes/free-coffee-shop-bootstrap-template-coffee/\"],[\"Food Funday\",\"Ресторан\",\"https://themewagon.com/themes/free-bootstrap-restaurant-template-food-funday/\"],[\"Delfood\",\"Фастфуд\",\"https://themewagon.com/themes/delfood-free-responsive-bootstrap-4-restaurant-website-template/\"],[\"Touche\",\"Ресторан\",\"https://themewagon.com/themes/bootstrap-free-html-restaurant-website-template-touche/\"],[\"Mamma’s Kitchen\",\"Ресторан\",\"https://themewagon.com/themes/mammas-kitchen-free-responsive-html5-bootstrap-restaurant-template/\"],[\"Kusina\",\"Ресторан\",\"https://themewagon.com/themes/free-bootstrap-4-html5-restaurant-website-template-kusina/\"],[\"Yummy\",\"Ресторан\",\"https://bootstrapmade.com/yummy-bootstrap-restaurant-website-template/\"],[\"Restaurantly\",\"Ресторан\",\"https://bootstrapmade.com/restaurantly-restaurant-template/\"]]")
 class Parser(HTMLParser):
  def __init__(self):
   super().__init__();self.img=[];self.meta=[];self.links=[];self.frames=[];self.styles=[];self.headings=0;self.link=None
@@ -32,7 +33,7 @@ def resolve_demo(url,depth=0):
   except Exception:pass
  host=p.urlparse(final).hostname or ''
  path=p.urlparse(final).path.lower()
- if (host in ('htmlcodex.com','www.htmlcodex.com') and not path.startswith('/demo/')) or path.startswith('/live/') or path=='/demo/':raise ValueError('provider wrapper')
+ if (host in ('htmlcodex.com','www.htmlcodex.com','themewagon.com','www.themewagon.com','bootstrapmade.com','www.bootstrapmade.com') and not path.startswith('/demo/')) or path.startswith('/live/') or path in ('/demo/','/preview/'):raise ValueError('provider wrapper')
  text=body.decode('utf-8','replace').lower()
  if page.headings<2 or len(page.img)<2 or not page.styles or '<title' not in text:raise ValueError('not a complete design')
  if 'your ad here' in text or '404 not found' in text or 'page not found' in text:raise ValueError('advertising/error page')
@@ -60,7 +61,7 @@ def verify(it):
   body,ct,final=get(source);parser=Parser();parser.feed(body.decode('utf-8','replace'))
   demo=None
   for href,label in parser.links:
-   if label.strip().lower() in ('live view','live preview','live demo') and href:
+   if (label.strip().lower() in ('live view','live preview','live demo','preview','demo') or ('preview' in label.strip().lower() and len(label.strip())<40)) and href:
     try:demo=resolve_demo(p.urljoin(final,href));break
     except Exception as exc:print('DEMO SKIP',name,str(exc),flush=True)
   if not demo:raise ValueError('no working direct demo')
@@ -71,19 +72,21 @@ def verify(it):
    candidates += [p.urljoin(final,href) for href,label in parser.links if 'full-size screenshot' in label.lower()]
   else:
    candidates += [p.urljoin(final,src) for src in parser.meta if src]
-   candidates += [p.urljoin(final,src) for src,alt in parser.img if 'template' in alt.lower() and src and 'logo' not in src][:3]
+   candidates += [p.urljoin(final,src) for src,alt in parser.img if ('template' in alt.lower() or name.split(' (')[0].lower() in alt.lower()) and src and 'logo' not in src][:5]
   for image in dict.fromkeys(candidates):
    try:
     content,ctype,imgfinal=get(image,5000000)
     if not ctype.lower().startswith('image/') or len(content)<5000 or len(content)>5000000:continue
     print('PASS',name,demo,imgfinal,flush=True)
-    return dict(name=name,cat=cat,source=source,demo=demo,img=imgfinal,author='TemplateMo' if 'templatemo.com' in source else 'HTML Codex')
+    return dict(name=name,cat=cat,source=source,demo=demo,img=imgfinal,author={'templatemo.com':'TemplateMo','htmlcodex.com':'HTML Codex','colorlib.com':'Colorlib','themewagon.com':'ThemeWagon','bootstrapmade.com':'BootstrapMade'}.get(p.urlparse(source).hostname,'Автор'))
    except Exception:pass
   raise ValueError('no verified author image')
  except Exception as exc:print('SKIP',name,str(exc),flush=True)
  return None
 with cf.ThreadPoolExecutor(max_workers=8) as pool: data=[x for x in pool.map(verify,ITEMS) if x]
-if not data:raise SystemExit('No verified design thumbnails; refusing empty publish')
+data=list({x['demo'].rstrip('/'):x for x in reversed(data)}.values())[::-1]
+if len(data)<15:raise SystemExit('Fewer than 15 verified designs; preserving previous deployment')
+for i,item in enumerate(data,1):item['id']=f'{i:02d}'
 print('VERIFIED_COUNT='+str(len(data)),flush=True)
 os.makedirs('public',exist_ok=True)
 with open('catalog.html',encoding='utf-8') as f: page=f.read()
