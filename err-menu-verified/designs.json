@@ -1,0 +1,236 @@
+[
+  {
+    "name": "Klassy Cafe",
+    "cat": "Мейрамхана",
+    "source": "https://templatemo.com/tm-558-klassy-cafe",
+    "demo": "designs/templatemo_558_klassy_cafe/index.html",
+    "img": "designs/templatemo_558_klassy_cafe/cover.jpg",
+    "author": "TemplateMo",
+    "id": "01"
+  },
+  {
+    "name": "Simple House",
+    "cat": "Мейрамхана",
+    "source": "https://templatemo.com/tm-539-simple-house",
+    "demo": "designs/templatemo_539_simple_house/index.html",
+    "img": "designs/templatemo_539_simple_house/cover.jpg",
+    "author": "TemplateMo",
+    "id": "02"
+  },
+  {
+    "name": "Eatery",
+    "cat": "Мейрамхана",
+    "source": "https://templatemo.com/tm-515-eatery",
+    "demo": "designs/templatemo_515_eatery/index.html",
+    "img": "designs/templatemo_515_eatery/cover.jpg",
+    "author": "TemplateMo",
+    "id": "03"
+  },
+  {
+    "name": "Victory",
+    "cat": "Мейрамхана",
+    "source": "https://templatemo.com/tm-507-victory",
+    "demo": "designs/templatemo_507_victory/index.html",
+    "img": "designs/templatemo_507_victory/cover.jpg",
+    "author": "TemplateMo",
+    "id": "04"
+  },
+  {
+    "name": "Cafe House",
+    "cat": "Кофехана",
+    "source": "https://templatemo.com/tm-466-cafe-house",
+    "demo": "designs/templatemo_466_cafe_house/index.html",
+    "img": "designs/templatemo_466_cafe_house/cover.jpg",
+    "author": "TemplateMo",
+    "id": "05"
+  },
+  {
+    "name": "Pizza",
+    "cat": "Пицца",
+    "source": "https://templatemo.com/tm-459-pizza",
+    "demo": "designs/templatemo_459_pizza/index.html",
+    "img": "designs/templatemo_459_pizza/cover.jpg",
+    "author": "TemplateMo",
+    "id": "06"
+  },
+  {
+    "name": "Grill",
+    "cat": "Мейрамхана",
+    "source": "https://templatemo.com/tm-417-grill",
+    "demo": "designs/templatemo_417_grill/index.html",
+    "img": "designs/templatemo_417_grill/cover.jpg",
+    "author": "TemplateMo",
+    "id": "07"
+  },
+  {
+    "name": "Restoran",
+    "cat": "Мейрамхана",
+    "source": "https://htmlcodex.com/bootstrap-restaurant-template/",
+    "demo": "designs/sample-08/index.html",
+    "img": "designs/sample-08/cover.jpg",
+    "author": "HTML Codex",
+    "id": "08"
+  },
+  {
+    "name": "BD Restaurant",
+    "cat": "Мейрамхана",
+    "source": "https://htmlcodex.com/bd-restaurant-html-restaurant-template/",
+    "demo": "designs/sample-09/index.html",
+    "img": "designs/sample-09/cover.jpg",
+    "author": "HTML Codex",
+    "id": "09"
+  },
+  {
+    "name": "Baker",
+    "cat": "Кондитерлік",
+    "source": "https://htmlcodex.com/bakery-website-template/",
+    "demo": "designs/sample-10/index.html",
+    "img": "designs/sample-10/cover.jpg",
+    "author": "HTML Codex",
+    "id": "10"
+  },
+  {
+    "name": "Burger King",
+    "cat": "Фастфуд",
+    "source": "https://htmlcodex.com/food-website-template/",
+    "demo": "designs/sample-11/index.html",
+    "img": "designs/sample-11/cover.jpg",
+    "author": "HTML Codex",
+    "id": "11"
+  },
+  {
+    "name": "KOPPEE",
+    "cat": "Кофехана",
+    "source": "https://htmlcodex.com/coffee-shop-html-template/",
+    "demo": "designs/sample-12/index.html",
+    "img": "designs/sample-12/cover.jpg",
+    "author": "HTML Codex",
+    "id": "12"
+  },
+  {
+    "name": "Italian Cuisine",
+    "cat": "Мейрамхана",
+    "source": "https://htmlcodex.com/free-restaurant-templates/",
+    "demo": "designs/sample-13/index.html",
+    "img": "designs/sample-13/cover.jpg",
+    "author": "HTML Codex",
+    "id": "13"
+  },
+  {
+    "name": "CakeZone",
+    "cat": "Кондитерлік",
+    "source": "https://htmlcodex.com/cake-shop-website-template/",
+    "demo": "designs/sample-14/index.html",
+    "img": "designs/sample-14/cover.jpg",
+    "author": "HTML Codex",
+    "id": "14"
+  },
+  {
+    "name": "CHEFER",
+    "cat": "Мейрамхана",
+    "source": "https://htmlcodex.com/chef-website-template/",
+    "demo": "designs/sample-15/index.html",
+    "img": "designs/sample-15/cover.jpg",
+    "author": "HTML Codex",
+    "id": "15"
+  },
+  {
+    "name": "iCREAM",
+    "cat": "Кондитерлік",
+    "source": "https://htmlcodex.com/ice-cream-shop-website-template/",
+    "demo": "designs/sample-16/index.html",
+    "img": "designs/sample-16/cover.jpg",
+    "author": "HTML Codex",
+    "id": "16"
+  },
+  {
+    "name": "Chef’sKitchen",
+    "cat": "Мейрамхана",
+    "source": "https://themewagon.com/themes/chefskitchen/",
+    "demo": "designs/sample-17/index.html",
+    "img": "designs/sample-17/cover.webp",
+    "author": "ThemeWagon",
+    "id": "17"
+  },
+  {
+    "name": "FoodwaGon",
+    "cat": "Фастфуд",
+    "source": "https://themewagon.com/themes/free-bootstrap-5-html5-restaurant-food-website-template-foodwagon/",
+    "demo": "designs/sample-18/index.html",
+    "img": "designs/sample-18/cover.webp",
+    "author": "ThemeWagon",
+    "id": "18"
+  },
+  {
+    "name": "Risotto",
+    "cat": "Мейрамхана",
+    "source": "https://themewagon.com/themes/free-html5-restaurant-website-template-one-page/",
+    "demo": "designs/sample-19/index.html",
+    "img": "designs/sample-19/cover.jpg",
+    "author": "ThemeWagon",
+    "id": "19"
+  },
+  {
+    "name": "Meal",
+    "cat": "Мейрамхана",
+    "source": "https://themewagon.com/themes/free-html5-responsive-restaurant-template/",
+    "demo": "designs/sample-20/index.html",
+    "img": "designs/sample-20/cover.jpg",
+    "author": "ThemeWagon",
+    "id": "20"
+  },
+  {
+    "name": "Coffee",
+    "cat": "Кофехана",
+    "source": "https://themewagon.com/themes/free-coffee-shop-bootstrap-template-coffee/",
+    "demo": "designs/sample-21/index.html",
+    "img": "designs/sample-21/cover.jpg",
+    "author": "ThemeWagon",
+    "id": "21"
+  },
+  {
+    "name": "Food Funday",
+    "cat": "Мейрамхана",
+    "source": "https://themewagon.com/themes/free-bootstrap-restaurant-template-food-funday/",
+    "demo": "designs/sample-22/index.html",
+    "img": "designs/sample-22/cover.webp",
+    "author": "ThemeWagon",
+    "id": "22"
+  },
+  {
+    "name": "Delfood",
+    "cat": "Фастфуд",
+    "source": "https://themewagon.com/themes/delfood-free-responsive-bootstrap-4-restaurant-website-template/",
+    "demo": "designs/sample-23/index.html",
+    "img": "designs/sample-23/cover.png",
+    "author": "ThemeWagon",
+    "id": "23"
+  },
+  {
+    "name": "Touche",
+    "cat": "Мейрамхана",
+    "source": "https://themewagon.com/themes/bootstrap-free-html-restaurant-website-template-touche/",
+    "demo": "designs/sample-24/index.html",
+    "img": "designs/sample-24/cover.jpg",
+    "author": "ThemeWagon",
+    "id": "24"
+  },
+  {
+    "name": "Mamma’s Kitchen",
+    "cat": "Мейрамхана",
+    "source": "https://themewagon.com/themes/mammas-kitchen-free-responsive-html5-bootstrap-restaurant-template/",
+    "demo": "designs/sample-25/index.html",
+    "img": "designs/sample-25/cover.jpg",
+    "author": "ThemeWagon",
+    "id": "25"
+  },
+  {
+    "id": "26",
+    "name": "Frost Bakery",
+    "cat": "Кондитерлік",
+    "author": "TemplateMo",
+    "source": "https://templatemo.com/tm-613-frost-bakery",
+    "img": "designs/templatemo_613_frost_bakery/cover.jpg",
+    "demo": "designs/templatemo_613_frost_bakery/index.html"
+  }
+]
