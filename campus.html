@@ -7,25 +7,28 @@
 main{margin-left:260px;padding:32px 5%;max-width:1440px}header,.row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}small,footer{color:#526984}footer{font-size:13px;margin-top:28px}h1{font-size:clamp(26px,4vw,36px);letter-spacing:-1px;margin:26px 0 18px}h2{font-size:20px;margin:0 0 14px}section{background:white;border:1px solid #e0e7f0;padding:24px;border-radius:18px;margin:0 0 18px;overflow-wrap:anywhere}
 .hero{background:radial-gradient(circle at 95% 140%,transparent 28%,#ffffff21 28% 29%,transparent 29% 36%,#ffffff21 36% 37%,transparent 37%),linear-gradient(115deg,#174987,#087d83);color:white;padding:32px}.hero h2{font-size:28px;margin-bottom:5px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.grid strong{display:block;font-size:30px;color:#126d72}.line{padding:15px 0;border-top:1px solid #e7edf5}.primary,form button{background:#1855ae;color:white;border:none}label{display:grid;gap:5px;font-weight:500}form{display:grid;gap:14px}textarea{min-height:90px}p{white-space:pre-wrap}mark{background:#def6ee;color:#06634e;padding:5px 10px;border-radius:9px;font-size:14px}#notice{color:#08664e}
 @media(max-width:850px){aside{position:static;width:auto;padding:14px}.logo{margin:0 10px 12px}nav{display:flex;overflow:auto}nav button{white-space:nowrap;width:auto}main{margin:0;padding:20px 4%}section,.hero{padding:17px}.grid{gap:6px}.grid section{padding:10px}.grid strong{font-size:22px}.grid small{font-size:12px}}
+[hidden]{display:none!important}#auth{max-width:440px;margin:8vh auto;padding:28px}#auth button{width:100%;margin-top:10px}#err{color:#a32a26}#choose{margin:15px 0}
 </style>
+<section id="auth" hidden></section><div id="portal" hidden>
 <aside><div class="logo"><b>ERR</b> Campus</div><nav></nav></aside>
-<main><header><b>АиУ-252 · 1-семестр</b><mark>Демо режимі</mark></header>
-<h1></h1><p id="notice" role="status"></p><div id="view"></div>
-<footer>Үлгі деректер тек осы браузерде сақталады. Бөлімдер еркін ашылады. Жеке деректерді енгізбеңіз.</footer></main>
+<main><header><b>АиУ-252 · 1-семестр</b><span id="who"></span><button id="out">Шығу</button></header>
+<div id="choose"></div><h1></h1><p id="notice" role="status"></p><div id="view"></div>
+<footer>ERR Campus · Оқу порталы</footer></main></div>
 <script>
 const $=s=>document.querySelector(s)
 const pages=['Жеке кабинет','Сабақ кестесі','Бағалар мен GPA','Тапсырмалар мен тесттер','Оқытушы кабинеті','Әкімші панелі']
 const days=['Дүйсенбі','Сейсенбі','Сәрсенбі','Бейсенбі','Жұма','Сенбі','Жексенбі']
 const courses=[['Жоғары математика',5],['Бағдарламалау',5],['Физика',4],['Ағылшын тілі',3]]
-const key='err.campus.kk.v1'
-let data={name:'Аян Серік',grades:[92,86,78,95],lessons:[[0,'09:00',0,'302'],[0,'11:00',1,'IT-2'],[1,'10:00',2,'204'],[2,'09:00',3,'105'],[3,'12:00',1,'IT-2'],[4,'10:30',0,'302']],tasks:[{course:1,title:'Цикл деген не? Мысал келтіріңіз.'}],quiz:null}
-let warning=''
-try{data=JSON.parse(localStorage.getItem(key))||data}catch{warning='Сақтау қолжетімсіз. Өзгерістер бет жабылғанда жоғалады.'}
+let data,page=0,register=false
 const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const scale=[[95,4,'A'],[90,3.67,'A−'],[85,3.33,'B+'],[80,3,'B'],[75,2.67,'B−'],[70,2.33,'C+'],[65,2,'C'],[60,1.67,'C−'],[55,1.33,'D+'],[50,1,'D'],[0,0,'F']]
 const grade=n=>scale.find(a=>n>=a[0])
 const credits=courses.reduce((s,c)=>s+c[1],0)
-const gpa=()=> (courses.reduce((s,c,i)=>s+c[1]*grade(data.grades[i])[1],0)/credits).toFixed(2)
+function gpa(){
+ let sum=0,n=0
+ courses.forEach((c,i)=>{if(data.grades[i]!=null){sum+=grade(data.grades[i])[1]*c[1];n+=c[1]}})
+ return n?(sum/n).toFixed(2):'—'
+}
 const options=list=>list.map((x,i)=>'<option value="'+i+'">'+x+'</option>').join('')
 const courseField='<label>Пән<select name="course">'+options(courses.map(c=>c[0]))+'</select></label>'
 const card=(title,body)=>'<section><h2>'+title+'</h2>'+body+'</section>'
@@ -47,7 +50,7 @@ function home(){
  card('Оқу жұмыстары',row('Орындалмаған тапсырма',pending)+row('Тест',data.quiz===null?'Өтілмеді':data.quiz+' / 2')+link(3,'Тапсырмаларды ашу'))
 }
 function grades(){
- return card('Семестрлік GPA · '+gpa()+' / 4.00',courses.map(([title,n],i)=>row(title+' · '+n+' кредит',data.grades[i]+' · '+grade(data.grades[i])[2])).join('')+
+ return card('Семестрлік GPA · '+gpa()+' / 4.00',courses.map(([title,n],i)=>row(title+' · '+n+' кредит',data.grades[i]==null?'—':data.grades[i]+' · '+grade(data.grades[i])[2])).join('')+
  '<p>GPA әр пәннің баға коэффициентін кредит санына көбейтіп, қосындысын жалпы кредит санына бөлу арқылы есептеледі. Тапсырма мен тест ұпайлары бөлек көрсетіледі.</p>')
 }
 function tasks(teacher){
@@ -59,47 +62,76 @@ function quiz(){
 }
 function teacher(){
  return card('Жаңа тапсырма',form('add',courseField+field('Тапсырма мәтіні','title'),'Жариялау'))+
- card('Семестрлік бағалар · '+esc(data.name),form('grades',courses.map((c,i)=>field(c[0],'g'+i,score+' value="'+data.grades[i]+'"')).join(''),'Бағаларды сақтау'))+tasks(true)
+ (!data.name?'Студент тіркелмеген.':card('Семестрлік бағалар · '+esc(data.name),form('grades',courses.map((c,i)=>field(c[0],'g'+i,score+' value="'+(data.grades[i]??'')+'"').replace('required','')).join(''),'Бағаларды сақтау'))+tasks(true))
 }
 function admin(){
- return card('Студент профилі',form('profile',field('Аты-жөні','student','value="'+esc(data.name).replaceAll('"','&quot;')+'"'),'Сақтау'))+
+ return (data.name?card('Студент профилі',form('profile',field('Аты-жөні','student','value="'+esc(data.name).replaceAll('"','&quot;')+'"'),'Сақтау')):'')+
  card('Кестеге сабақ қосу',form('lesson',courseField+'<label>Апта күні<select name="day">'+options(days)+'</select></label>'+field('Басталу уақыты','time','type="time"')+field('Аудитория','room'),'Сабақ қосу'))+schedule(true)
 }
-let page=0
-function render(msg=''){
- $('nav').innerHTML=pages.map((p,i)=>'<button data-page="'+i+'" class="'+(i===page?'active':'')+'"><span>0'+(i+1)+'</span>'+p+'</button>').join('')
- $('h1').textContent=pages[page]
- $('#notice').textContent=warning||msg
- $('#view').innerHTML=[home,()=>schedule(),grades,()=>tasks(false)+quiz(),teacher,admin][page]()
+async function api(action,fields={}){
+ const r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...fields,action})})
+ const result=await r.json()
+ if(!r.ok){if(r.status===401)auth();throw Error(result.error)}
+ return result
 }
-function save(){
- try{localStorage.setItem(key,JSON.stringify(data))}catch{warning='Өзгеріс тек осы бет жабылғанға дейін сақталады.'}
- render('Өзгеріс сақталды.')
+function auth(){
+ data=null
+ $('#portal').hidden=true
+ $('#auth').hidden=false
+ $('#auth').innerHTML='<b>ERR Campus</b><h1>'+(register?'Жаңа аккаунт':'Жүйеге кіру')+'</h1><p id="err" role="alert"></p>'+
+ form(register?'register':'login',(register?field('Аты-жөні','name','autocomplete="name"'):'')+
+ field('Логин','login','autocomplete="username" minlength="3"')+
+ field('Құпиясөз','password','type="password" minlength="12" autocomplete="'+(register?'new':'current')+'-password"')+
+ '<small>Құпиясөз кемінде 12 таңбадан тұруы керек.</small>',register?'Тіркелу':'Кіру')+
+ '<button id="toggle">'+(register?'Аккаунтым бар':'Студент ретінде тіркелу')+'</button>'
+ $('#toggle').onclick=()=>{register=!register;auth()}
+}
+function fail(e){($('#auth').hidden?$('#notice'):$('#err')).textContent=e.message}
+function allowed(i){return data.u.role==='student'?i<4:i===1||i===4||i===5&&data.u.role==='admin'}
+async function refresh(id,msg=''){
+ data=await api('state',{id})
+ if(!allowed(page))page=4
+ $('#auth').hidden=true
+ $('#auth').innerHTML=''
+ $('#portal').hidden=false
+ $('#who').textContent=data.u.name+' · '+({student:'Студент',teacher:'Оқытушы',admin:'Әкімші'})[data.u.role]
+ $('#choose').innerHTML=data.list.length&&page!==1?'<label>Студент<select id="pick">'+data.list.map(s=>'<option value="'+s.id+'" '+(data.id===s.id?'selected':'')+'>'+esc(s.name)+' · '+esc(s.login)+'</option>').join('')+'</select></label>':''
+ if($('#pick'))$('#pick').onchange=e=>refresh(+e.target.value).catch(fail)
+ $('nav').innerHTML=pages.map((p,i)=>allowed(i)?'<button data-page="'+i+'" class="'+(i===page?'active':'')+'"><span>0'+(i+1)+'</span>'+p+'</button>':'').join('')
+ $('h1').textContent=pages[page]
+ $('#notice').textContent=msg
+ $('#view').innerHTML=[home,()=>schedule(),grades,()=>tasks(false)+quiz(),teacher,admin][page]()
  window.scrollTo(0,0)
 }
-document.onclick=e=>{
+async function change(a,f){
+ const id=data.id
+ await api(a,{...f,id})
+ await refresh(id,'Өзгеріс сақталды.')
+}
+document.onclick=async e=>{
  const b=e.target.closest('button')
  if(!b)return
- if(b.dataset.page!==undefined){page=+b.dataset.page;render();window.scrollTo(0,0)}
- if(b.dataset.remove!==undefined&&confirm('Бұл сабақты кестеден алып тастайсыз ба?')){data.lessons.splice(+b.dataset.remove,1);save()}
+ try{
+  if(b.id==='out'){await api('logout');page=0;register=false;auth();$('#view').innerHTML='';return}
+  if(b.dataset.page!==undefined){page=+b.dataset.page;await refresh(data.id)}
+  if(b.dataset.remove!==undefined&&confirm('Сабақты алып тастайсыз ба?'))await change('remove',{lesson:data.lessons[+b.dataset.remove][4]})
+ }catch(err){fail(err)}
 }
-document.onsubmit=e=>{
+document.onsubmit=async e=>{
  e.preventDefault()
- const action=e.target.dataset.action
+ let a=e.target.dataset.action
  const f=Object.fromEntries(new FormData(e.target))
- for(const k in f)if(!(f[k]=f[k].trim()))return alert('Барлық өрісті толтырыңыз.')
- if(action==='profile')data.name=f.student
- if(action==='lesson'){
-  if(data.lessons.some(l=>l[0]===+f.day&&l[1]===f.time))return alert('Бұл уақытта сабақ бар.')
-  data.lessons.push([+f.day,f.time,+f.course,f.room])
-  data.lessons.sort((a,b)=>a[0]-b[0]||a[1].localeCompare(b[1]))
- }
- if(action==='add')data.tasks.push({course:+f.course,title:f.title})
- if(action==='grades')data.grades=courses.map((_,i)=>+f['g'+i])
- if(action.startsWith('answer'))data.tasks[+action.slice(6)].answer=f.answer
- if(action.startsWith('mark'))data.tasks[+action.slice(4)].points=+f.points
- if(action==='quiz')data.quiz=Number(f.a==='1')+Number(f.b==='0')
- save()
+ try{
+  if(a==='register'||a==='login'){await api(a,f);page=0;await refresh();return}
+  for(const k of ['course','day','points','a','b'])if(k in f)f[k]=Number(f[k])
+  if(a==='grades')f.grades=courses.map((_,i)=>f['g'+i]===''?null:+f['g'+i])
+  const m=a.match(/^(answer|mark)([0-9]+)$/)
+  if(m){a=m[1];f.task=data.tasks[+m[2]].id}
+  await change(a,f)
+ }catch(err){fail(err)}
 }
-render()
+if(location.protocol==='file:'){
+ $('#auth').hidden=false
+ $('#auth').innerHTML='<h2>ERR Campus</h2>Серверді іске қосып, <a href="http://127.0.0.1:8787/">порталды ашыңыз</a>.'
+}else refresh().catch(e=>{if($('#auth').hidden){auth();fail(e)}})
 </script></html>
